@@ -2,9 +2,11 @@ import React from 'react';
 import { ShieldCheck, MapPin, Star } from 'lucide-react';
 import { useNavigate } from 'react-router-dom';
 
-const WorkerCard = ({ match, onAssign }) => {
+const WorkerCard = ({ match, onAssign, onApply, applied }) => {
   const navigate = useNavigate();
   const { worker, score, reasons } = match;
+  const isProfile = Boolean(worker.profile);
+  const isJobListing = Boolean(match.requirement);
 
   return (
     <div className="card p-5 mb-4 border-l-4" style={{ borderLeftColor: score > 80 ? 'var(--color-accent-green)' : 'var(--color-secondary)' }}>
@@ -20,11 +22,13 @@ const WorkerCard = ({ match, onAssign }) => {
                 <ShieldCheck className="text-green" size={18} />
               )}
             </h3>
+            {isJobListing ? <span className="badge badge-blue">Open paid opportunity</span> : <span className={worker.synthetic ? 'badge badge-orange' : 'badge badge-green'}>{worker.synthetic ? 'Synthetic demo profile' : 'Registered worker'}</span>}
             <div className="flex gap-3 text-sm text-muted mt-1">
               <span className="flex items-center gap-1"><MapPin size={14}/> {worker.location}</span>
-              <span className="flex items-center gap-1"><Star size={14} className="text-yellow-500 fill-yellow-500" /> {worker.stats.averageRating.toFixed(1)}</span>
+              <span className="flex items-center gap-1"><Star size={14} className="text-yellow-500 fill-yellow-500" /> {worker.stats.averageRating ? worker.stats.averageRating.toFixed(1) : 'New profile'}</span>
             </div>
             
+            {isProfile && <p className="text-xs text-muted mt-2">{worker.profile.education}{worker.profile.fieldOfStudy ? ` · ${worker.profile.fieldOfStudy}` : ''} · {worker.profile.experienceYears} year(s) experience</p>}
             {reasons && reasons.length > 0 && (
               <div className="mt-3">
                 <div className="text-xs font-semibold text-gray-500 mb-1 uppercase tracking-wider">Why they matched:</div>
@@ -45,13 +49,14 @@ const WorkerCard = ({ match, onAssign }) => {
               <div className="text-xs">Match</div>
             </div>
           )}
-          <button 
+          {!isJobListing && <button 
             className="btn btn-outline btn-sm w-full"
             onClick={() => navigate(`/worker/passport/${worker.id}`)}
           >
             View Passport
-          </button>
-          {onAssign && (
+          </button>}
+          {isJobListing && <button className="btn btn-primary btn-sm w-full" onClick={() => onApply?.(match.requirement.id)} disabled={applied}>{applied ? 'Application submitted' : 'Apply for this job'}</button>}
+          {onAssign && !isJobListing && (
             <button 
               className="btn btn-primary btn-sm w-full"
               onClick={() => onAssign(worker.id)}

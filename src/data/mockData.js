@@ -1,4 +1,4 @@
-// Mock Data for KaushalSetu MVP
+// Seed data for the Proofly prototype
 
 export const workers = [
   {
@@ -11,7 +11,7 @@ export const workers = [
       status: 'Verified',
       badge: 'Gold',
       practicalAssessment: 'Passed (Rooftop Solar Rig)',
-      verifier: 'KaushalSetu Skill Center, Meerut',
+      verifier: 'Proofly Partner Assessor, Meerut',
       date: '2026-08-15'
     },
     stats: {
@@ -59,7 +59,7 @@ export const workers = [
       status: 'Verified',
       badge: 'Bronze',
       practicalAssessment: 'Passed (Panel Maintenance)',
-      verifier: 'KaushalSetu Skill Center, Meerut',
+      verifier: 'Proofly Partner Assessor, Meerut',
       date: '2026-08-30'
     },
     stats: {
@@ -119,21 +119,3 @@ export const jobs = [
   }
 ];
 
-export const mockAIRequirements = {
-  "I need someone for rooftop solar installation in Meerut tomorrow.": {
-    skill: "Solar Installation",
-    location: "Meerut",
-    availability: "Tomorrow (Available)",
-    duration: "1 Day",
-    type: "Paid Trial Task",
-    budget: "₹800"
-  },
-  "Electrician for house wiring in Meerut": {
-    skill: "Electrical Wiring",
-    location: "Meerut",
-    availability: "Flexible (Available)",
-    duration: "2 Days",
-    type: "Paid Trial Task",
-    budget: "₹1200"
-  }
-};

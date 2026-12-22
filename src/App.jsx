@@ -6,6 +6,7 @@ import WorkerDashboard from './pages/WorkerDashboard';
 import SkillPassport from './pages/SkillPassport';
 import EmployerDashboard from './pages/EmployerDashboard';
 import JobCreation from './pages/JobCreation';
+import EmployerRequirement from './pages/EmployerRequirement';
 import WorkerMatching from './pages/WorkerMatching';
 import { TrialTask } from './pages/TrialTask';
 import { Feedback } from './pages/Feedback';
@@ -25,19 +26,21 @@ function App() {
             
             {/* Worker Flow */}
             <Route path="/worker" element={<WorkerDashboard />} />
+            <Route path="/worker/profile" element={<JobCreation />} />
+            <Route path="/worker/matching" element={<WorkerMatching />} />
             <Route path="/worker/passport/:id" element={<SkillPassport />} />
             
             {/* Employer Flow */}
             <Route path="/employer" element={<EmployerDashboard />} />
-            <Route path="/employer/job-creation" element={<JobCreation />} />
+            <Route path="/employer/job-creation" element={<EmployerRequirement />} />
             <Route path="/employer/matching" element={<WorkerMatching />} />
             <Route path="/employer/trial-task" element={<TrialTask />} />
             <Route path="/employer/feedback" element={<Feedback />} />
           </Routes>
         </main>
         
-        <footer className="bg-white border-t border-gray-200 py-6 text-center text-sm text-muted">
-          <p>&copy; {new Date().getFullYear()} KaushalSetu MVP. Designed for Entrepreneurship Demo.</p>
+        <footer className="site-footer">
+          <p>Copyright {new Date().getFullYear()} Proofly. Proof for work that matters.</p>
         </footer>
       </div>
     </Router>

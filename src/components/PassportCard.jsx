@@ -1,103 +1,16 @@
-import React from 'react';
-import { ShieldCheck, MapPin, Calendar, Star, Award, History, Clock } from 'lucide-react';
+import React, { useState } from 'react';
+import { ShieldCheck, MapPin, Star, Award, History, Clock, AlertTriangle, Share2 } from 'lucide-react';
 
-const PassportCard = ({ worker }) => {
+const PassportCard = ({ worker, proofRecords = [], onRespond, selectedProofIds = [], onToggleProof, sharedView = false }) => {
+  const [notes, setNotes] = useState({});
   if (!worker) return null;
-
-  return (
-    <div className="card passport-card p-6">
-      <div className="flex flex-col md:flex-row gap-6 mb-6">
-        <div className="w-24 h-24 rounded-full bg-blue-50 border-2 border-blue-100 flex-shrink-0 overflow-hidden">
-          <img src={worker.avatarUrl} alt={worker.name} className="w-full h-full object-cover" />
-        </div>
-        <div className="flex-1">
-          <div className="flex items-start justify-between">
-            <div>
-              <h2 className="text-2xl font-bold mb-1 flex items-center gap-2">
-                {worker.name}
-                {worker.verification.status === 'Verified' && (
-                  <ShieldCheck className="text-green" size={24} />
-                )}
-              </h2>
-              <div className="flex items-center gap-4 text-sm text-muted mb-2">
-                <span className="flex items-center gap-1"><MapPin size={14} /> {worker.location}</span>
-                <span className="flex items-center gap-1"><Clock size={14} /> {worker.availability}</span>
-              </div>
-            </div>
-            
-            <div className="text-right">
-              <div className="flex items-center justify-end gap-1 font-bold text-lg">
-                <Star className="text-yellow-500 fill-yellow-500" size={18} />
-                {worker.stats.averageRating.toFixed(1)}
-              </div>
-              <div className="text-xs text-muted">{worker.stats.tasksCompleted} tasks done</div>
-            </div>
-          </div>
-          
-          <div className="flex flex-wrap gap-2 mt-2">
-            {worker.skills.map(skill => (
-              <span key={skill} className="badge badge-blue">{skill}</span>
-            ))}
-          </div>
-        </div>
-      </div>
-
-      <div className="grid md:grid-cols-2 gap-4 mb-6">
-        <div className="p-4 bg-gray-50 rounded-lg border border-gray-100">
-          <h4 className="text-sm font-bold text-muted uppercase tracking-wider mb-2 flex items-center gap-2">
-            <Award size={16} /> Verification Details
-          </h4>
-          <div className="font-medium text-primary mb-1">
-            {worker.verification.practicalAssessment}
-          </div>
-          <div className="text-xs text-muted">
-            Verified by: {worker.verification.verifier || 'N/A'}
-          </div>
-          {worker.verification.date && (
-            <div className="text-xs text-muted">
-              Date: {worker.verification.date}
-            </div>
-          )}
-        </div>
-        
-        <div className="p-4 bg-gray-50 rounded-lg border border-gray-100">
-          <h4 className="text-sm font-bold text-muted uppercase tracking-wider mb-2 flex items-center gap-2">
-            <History size={16} /> Track Record
-          </h4>
-          <div className="flex justify-between items-center mb-2">
-            <span className="text-sm">Paid Tasks Completed</span>
-            <span className="font-bold">{worker.stats.tasksCompleted}</span>
-          </div>
-          <div className="flex justify-between items-center mb-2">
-            <span className="text-sm">Repeat Assignments</span>
-            <span className="font-bold">{worker.stats.repeatAssignments}</span>
-          </div>
-        </div>
-      </div>
-
-      <div>
-        <h4 className="font-bold mb-3">Work History</h4>
-        <div className="flex flex-col gap-3">
-          {worker.history.length === 0 ? (
-            <div className="text-sm text-muted italic">No work history yet.</div>
-          ) : (
-            worker.history.map(item => (
-              <div key={item.id} className="p-3 border rounded-lg text-sm bg-white">
-                <div className="flex justify-between font-medium mb-1">
-                  <span>{item.task} for {item.employer}</span>
-                  <span className="flex items-center gap-1">
-                    <Star className="text-yellow-500 fill-yellow-500" size={14} /> {item.rating}
-                  </span>
-                </div>
-                <div className="text-muted text-xs mb-2">{item.date}</div>
-                <div className="italic text-gray-600">"{item.feedback}"</div>
-              </div>
-            ))
-          )}
-        </div>
-      </div>
-    </div>
-  );
+  return <div className="card passport-card p-6">
+    <div className="flex flex-col md:flex-row gap-6 mb-6"><div className="passport-avatar">{worker.name.split(' ').map(part => part[0]).slice(0, 2).join('')}</div><div className="flex-1"><div className="flex items-start justify-between"><div><h2 className="text-2xl font-bold mb-1 flex items-center gap-2">{worker.name}{worker.verification.status === 'Verified' && <ShieldCheck className="text-green" size={24}/>}</h2><div className="flex items-center gap-4 text-sm text-muted mb-2"><span className="flex items-center gap-1"><MapPin size={14}/>{worker.location}</span>{!sharedView && <span className="flex items-center gap-1"><Clock size={14}/>{worker.availability}</span>}</div></div>{!sharedView && <div className="text-right"><div className="flex items-center justify-end gap-1 font-bold text-lg"><Star className="text-yellow-500 fill-yellow-500" size={18}/>{worker.stats.averageRating.toFixed(1)}</div><div className="text-xs text-muted">{worker.stats.tasksCompleted} tasks done</div></div>}</div><div className="flex flex-wrap gap-2 mt-2">{worker.skills.map(skill => <span key={skill} className="badge badge-blue">{skill}</span>)}</div></div></div>
+    {!sharedView && <div className="grid md:grid-cols-2 gap-4 mb-6"><div className="p-4 bg-gray-50 rounded-lg border border-gray-100"><h4 className="text-sm font-bold text-muted uppercase tracking-wider mb-2 flex items-center gap-2"><Award size={16}/> Skill assessment</h4><div className="font-medium text-primary mb-1">{worker.verification.practicalAssessment}</div><div className="text-xs text-muted">Assessor: {worker.verification.verifier || 'Not assessed'}</div>{worker.verification.date && <div className="text-xs text-muted">Date: {worker.verification.date}</div>}</div><div className="p-4 bg-gray-50 rounded-lg border border-gray-100"><h4 className="text-sm font-bold text-muted uppercase tracking-wider mb-2 flex items-center gap-2"><History size={16}/> Work record</h4><div className="flex justify-between items-center mb-2"><span className="text-sm">Completed paid tasks</span><b>{worker.stats.tasksCompleted}</b></div><div className="flex justify-between items-center"><span className="text-sm">Repeat assignments</span><b>{worker.stats.repeatAssignments}</b></div></div></div>}
+    <section className="passport-proof-section"><div className="flex justify-between items-start gap-4"><div><h3 className="font-bold text-lg flex items-center gap-2"><ShieldCheck size={19}/> Proof record</h3><p className="text-xs text-muted mt-1">Completed trials are shown as employer-reported evidence. Ratings alone do not verify a skill.</p></div>{sharedView && <span className="badge badge-blue"><Share2 size={12}/> Shared view</span>}</div>
+      {proofRecords.length === 0 ? <div className="proof-empty">No paid trial evidence yet. A completed Fair Trial will add task scope, agreed pay and observed outcomes here.</div> : <div className="flex flex-col gap-3 mt-4">{proofRecords.map(record => <article className="proof-record" key={record.id}><div className="flex justify-between items-start gap-3"><div><div className="font-bold">{record.task}</div><div className="text-xs text-muted mt-1">{record.skill} · {record.employer} · {record.date}</div></div><span className={`badge ${record.workerResponse === 'Disputed' ? 'badge-orange' : record.workerResponse === 'Confirmed by worker' ? 'badge-green' : 'badge-gray'}`}>{record.workerResponse || 'Awaiting worker response'}</span></div><div className="proof-meta"><span>Paid trial: {record.agreedPay}</span><span>{record.duration}</span><span className="evidence-warning"><AlertTriangle size={12}/> Employer-reported · not independently verified</span></div>{record.criteriaOutcomes?.length > 0 && <div className="criteria-list">{record.criteriaOutcomes.map((outcome, index) => <div key={index}><span className={outcome.met ? 'criterion-met' : 'criterion-unmet'}>{outcome.met ? '✓' : '○'}</span>{outcome.criterion}</div>)}</div>}<p className="text-sm mt-3">Employer feedback: “{record.feedback}” <span className="text-muted">· {record.rating}/5</span></p>{record.workerNote && <p className="text-sm mt-2"><b>Worker response:</b> {record.workerNote}</p>}{!sharedView && record.workerResponse === 'Awaiting worker response' && <div className="worker-response"><textarea className="input" aria-label="Optional note for this proof record" placeholder="Optional note if you dispute this record" value={notes[record.id] || ''} onChange={event => setNotes(current => ({ ...current, [record.id]: event.target.value }))}/><div className="flex gap-2"><button className="btn btn-outline" onClick={() => onRespond(record.id, 'Disputed', notes[record.id] || '')}>Dispute details</button><button className="btn btn-primary" onClick={() => onRespond(record.id, 'Confirmed by worker')}>Confirm this record</button></div></div>}{!sharedView && onToggleProof && <label className="proof-select"><input type="checkbox" checked={selectedProofIds.includes(record.id)} onChange={() => onToggleProof(record.id)}/> Include in share link</label>}</article>)}</div>}
+    </section>
+    {!sharedView && <section className="mt-6"><h4 className="font-bold mb-1">Employer feedback history</h4><p className="text-xs text-muted mb-3">Opinions from past jobs; separate from assessed skills and trial evidence.</p><div className="flex flex-col gap-3">{worker.history.length === 0 ? <div className="text-sm text-muted italic">No employer feedback yet.</div> : worker.history.map(item => <div key={item.id} className="p-3 border rounded-lg text-sm bg-white"><div className="flex justify-between font-medium mb-1"><span>{item.task} for {item.employer}</span><span className="flex items-center gap-1"><Star className="text-yellow-500 fill-yellow-500" size={14}/>{item.rating}</span></div><div className="text-muted text-xs mb-2">{item.date}</div><div className="italic text-gray-600">“{item.feedback}”</div></div>)}</div></section>}
+  </div>;
 };
-
 export default PassportCard;

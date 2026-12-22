@@ -1,74 +1,36 @@
 import React, { useState } from 'react';
 import { useLocation, useNavigate } from 'react-router-dom';
 import { workers } from '../data/mockData';
-import { Briefcase, ArrowRight, CheckCircle2 } from 'lucide-react';
+import { confirmTrialSide, createTrialRecord, readDemo } from '../data/demoStore';
+import { ArrowRight, Briefcase, CheckCircle2, ShieldCheck, UserRound, WalletCards } from 'lucide-react';
 
 export const TrialTask = () => {
   const location = useLocation();
   const navigate = useNavigate();
-  const [assigned, setAssigned] = useState(false);
-  
+  const demo = readDemo();
   const workerId = location.state?.workerId;
   const requirement = location.state?.requirement;
-  const worker = workers.find(w => w.id === workerId);
+  const worker = [...demo.workers, ...demo.syntheticWorkers].find(item => item.id === workerId) || workers.find(item => item.id === workerId);
+  const [trial, setTrial] = useState(() => demo.trials.find(item => item.workerId === workerId && item.taskTitle === (requirement?.title || requirement?.skill) && item.status !== 'Completed') || null);
+  if (!worker || !requirement) { navigate('/employer/job-creation'); return null; }
 
-  if (!worker || !requirement) {
-    navigate('/employer/job-creation');
-    return null;
-  }
+  const confirmEmployer = () => setTrial(createTrialRecord({ workerId, requirement }));
+  const acceptWorker = () => setTrial(confirmTrialSide(trial.id, 'worker'));
+  const continueToOutcome = () => navigate('/employer/feedback', { state: { workerId, requirement, trialId: trial.id } });
+  const successCriteria = (requirement.successCriteria || '').split(/[\n;,]+/).map(item => item.trim()).filter(Boolean);
 
-  const handleAssign = () => {
-    setAssigned(true);
-    setTimeout(() => {
-      navigate('/employer/feedback', { state: { workerId, requirement } });
-    }, 1500); // Simulate task happening and going to feedback
-  };
-
-  return (
-    <div className="container py-12 animate-fade-in max-w-2xl">
-      <div className="card p-8 text-center">
-        {!assigned ? (
-          <>
-            <div className="w-16 h-16 bg-blue-100 text-secondary rounded-full flex items-center justify-center mx-auto mb-6">
-              <Briefcase size={32} />
-            </div>
-            <h1 className="text-3xl font-bold mb-4">Assign Paid Trial Task</h1>
-            
-            <div className="bg-gray-50 border border-gray-100 p-6 rounded-lg text-left mb-8">
-              <div className="grid grid-cols-2 gap-4 mb-4">
-                <div>
-                  <div className="text-xs text-muted uppercase">Worker</div>
-                  <div className="font-bold">{worker.name}</div>
-                </div>
-                <div>
-                  <div className="text-xs text-muted uppercase">Payment (Escrow)</div>
-                  <div className="font-bold text-green">{requirement.budget || '₹500'}</div>
-                </div>
-              </div>
-              <div className="grid grid-cols-2 gap-4">
-                <div>
-                  <div className="text-xs text-muted uppercase">Task</div>
-                  <div className="font-medium">{requirement.skill}</div>
-                </div>
-                <div>
-                  <div className="text-xs text-muted uppercase">Location & Duration</div>
-                  <div className="font-medium">{requirement.location} • {requirement.duration || 'Half Day'}</div>
-                </div>
-              </div>
-            </div>
-            
-            <button className="btn btn-primary btn-lg w-full justify-center" onClick={handleAssign}>
-              Confirm & Assign Task <ArrowRight size={20} />
-            </button>
-          </>
-        ) : (
-          <div className="py-12 flex flex-col items-center">
-            <CheckCircle2 size={64} className="text-green mb-4 animate-bounce" />
-            <h2 className="text-2xl font-bold mb-2">Task Assigned Successfully!</h2>
-            <p className="text-muted">Fast-forwarding to task completion...</p>
-          </div>
-        )}
-      </div>
+  return <div className="container py-12 animate-fade-in max-w-2xl"><div className="trial-studio-head"><div className="trial-studio-icon"><Briefcase size={25}/></div><div className="eyebrow">FAIR TRIAL STUDIO</div><h1 className="text-3xl font-bold mt-2">Agree the work before it starts</h1><p className="text-muted mt-2">Both sides review the same paid-trial plan. No hidden scope or surprise pay.</p></div>
+    <div className="card p-6 trial-agreement"><div className="flex justify-between items-start gap-3"><div><span className="text-xs text-muted uppercase">Worker</span><h2 className="text-xl font-bold mt-1">{worker.name}</h2><span className={worker.synthetic ? 'badge badge-orange mt-2' : 'badge badge-green mt-2'}>{worker.synthetic ? 'Synthetic demo profile' : 'Registered worker'}</span></div><div className="trial-pay"><WalletCards size={18}/><span>Agreed trial pay</span><strong>{requirement.budget || 'Rs 500'}</strong></div></div>
+      <div className="trial-facts"><div><small>SKILL</small><b>{requirement.skill}</b></div><div><small>LOCATION</small><b>{requirement.location}</b></div><div><small>DURATION</small><b>{requirement.duration || 'Half Day'}</b></div></div>
+      <div className="trial-detail"><small>TASK SCOPE</small><p>{requirement.taskBrief || `Complete a short practical trial demonstrating ${requirement.skill}.`}</p></div>
+      <div className="trial-detail"><small>SUCCESS CRITERIA</small>{successCriteria.length ? <ul>{successCriteria.map((criterion, index) => <li key={index}>{criterion}</li>)}</ul> : <p>Employer and worker should agree on observable outcomes before work begins.</p>}</div>
+      {requirement.safetyNotes && <div className="trial-safety"><ShieldCheck size={17}/><div><small>SAFETY PLAN</small><p>{requirement.safetyNotes}</p></div></div>}
+      <p className="text-xs text-muted mt-4">Demo record only: the agreed amount is recorded, but no payment is processed or held in escrow.</p>
     </div>
-  );
+    <div className="card p-5 trial-confirmations mt-4"><h2 className="font-bold flex items-center gap-2"><CheckCircle2 size={18}/> Two-sided confirmation</h2><div className="confirmation-row"><span>Employer confirms scope and pay</span><b className={trial?.employerConfirmed ? 'confirmed' : ''}>{trial?.employerConfirmed ? 'Confirmed' : 'Needs confirmation'}</b></div><div className="confirmation-row"><span>Worker accepts the paid trial</span><b className={trial?.workerConfirmed ? 'confirmed' : ''}>{trial?.workerConfirmed ? 'Accepted' : 'Needs acceptance'}</b></div>
+      {!trial && <button className="btn btn-primary btn-lg w-full mt-4" onClick={confirmEmployer}>Employer: confirm these terms <ArrowRight size={18}/></button>}
+      {trial && !trial.workerConfirmed && <div className="worker-accept-box"><p className="text-sm"><UserRound size={15}/> Worker view: review the pay, scope and safety plan above before accepting.</p><button className="btn btn-primary w-full mt-3" onClick={acceptWorker}>Worker: accept paid trial terms <CheckCircle2 size={16}/></button></div>}
+      {trial?.workerConfirmed && <div className="trial-accepted"><CheckCircle2 size={17}/> Both sides confirmed. The agreed terms are saved with the trial record.<button className="btn btn-primary w-full mt-3" onClick={continueToOutcome}>Record trial outcome <ArrowRight size={17}/></button></div>}
+    </div>
+  </div>;
 };

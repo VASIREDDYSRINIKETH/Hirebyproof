@@ -1,82 +1,20 @@
 import React from 'react';
 import { useNavigate } from 'react-router-dom';
-import { workers } from '../data/mockData';
-import { FileText, CheckCircle2, TrendingUp, AlertTriangle } from 'lucide-react';
+import { readDemo } from '../data/demoStore';
+import { BriefcaseBusiness, CheckCircle2, ClipboardList, Clock3, FileText, MapPin, UserRound } from 'lucide-react';
 
 const WorkerDashboard = () => {
   const navigate = useNavigate();
-  // Using Ravi as the logged in worker for demo purposes
-  const worker = workers[0];
-
-  return (
-    <div className="container py-8 animate-fade-in max-w-5xl">
-      <div className="flex flex-col md:flex-row justify-between items-start md:items-end mb-8 gap-4">
-        <div className="flex gap-4 items-center">
-          <img src={worker.avatarUrl} alt={worker.name} className="w-16 h-16 rounded-full border border-gray-200" />
-          <div>
-            <h1 className="text-3xl font-bold mb-1">Hello, {worker.name}</h1>
-            <p className="text-muted flex items-center gap-2">
-              {worker.verification.status === 'Verified' ? (
-                <span className="text-green flex items-center gap-1 font-medium"><CheckCircle2 size={16} /> Verified Skills</span>
-              ) : (
-                <span className="text-orange-500 flex items-center gap-1 font-medium"><AlertTriangle size={16} /> Verification Pending</span>
-              )}
-            </p>
-          </div>
-        </div>
-        <button 
-          className="btn btn-outline"
-          onClick={() => navigate(`/worker/passport/${worker.id}`)}
-        >
-          <FileText size={18} /> View My Skill Passport
-        </button>
-      </div>
-
-      <div className="grid md:grid-cols-3 gap-6 mb-8">
-        <div className="card p-6 bg-gradient-to-br from-blue-50 to-white border-blue-100">
-          <div className="text-muted font-bold text-sm uppercase tracking-wide mb-1 flex items-center gap-2">
-            <TrendingUp size={16} className="text-secondary" /> Profile Strength
-          </div>
-          <div className="text-3xl font-bold text-primary mt-2">Excellent</div>
-          <div className="text-xs text-muted mt-2">Top 10% in Meerut</div>
-        </div>
-        <div className="card p-6">
-          <div className="text-muted font-bold text-sm uppercase tracking-wide mb-1">Total Earnings</div>
-          <div className="text-3xl font-bold text-green mt-2">₹12,400</div>
-          <div className="text-xs text-muted mt-2">From 14 trial tasks</div>
-        </div>
-        <div className="card p-6">
-          <div className="text-muted font-bold text-sm uppercase tracking-wide mb-1">Average Rating</div>
-          <div className="text-3xl font-bold text-yellow-600 mt-2 flex items-center gap-2">
-            {worker.stats.averageRating} <span className="text-sm font-normal text-muted">/ 5.0</span>
-          </div>
-          <div className="text-xs text-muted mt-2">Highly recommended</div>
-        </div>
-      </div>
-
-      <h3 className="font-bold text-xl mb-4">Recommended Jobs Near You</h3>
-      <div className="grid md:grid-cols-2 gap-4">
-        {/* Mock Jobs */}
-        <div className="card p-5">
-          <div className="flex justify-between items-start mb-2">
-            <h4 className="font-bold text-lg">Solar Inverter Maintenance</h4>
-            <span className="badge badge-green">₹600 / Day</span>
-          </div>
-          <div className="text-sm text-muted mb-4">EcoSun Energy • Meerut</div>
-          <button className="btn btn-outline btn-sm w-full">Apply with Skill Passport</button>
-        </div>
-        
-        <div className="card p-5">
-          <div className="flex justify-between items-start mb-2">
-            <h4 className="font-bold text-lg">Industrial Wiring Check</h4>
-            <span className="badge badge-green">₹800 / Day</span>
-          </div>
-          <div className="text-sm text-muted mb-4">BuildFast Construction • Meerut</div>
-          <button className="btn btn-outline btn-sm w-full">Apply with Skill Passport</button>
-        </div>
-      </div>
-    </div>
-  );
+  const demo = readDemo();
+  const profile = demo.profiles?.[0];
+  const name = profile?.fullName || 'Ravi Kumar';
+  const applications = (demo.applications || []).filter(application => !profile || application.profileId === profile.id);
+  const statusClass = status => status === 'Shortlisted' ? 'badge-green' : status === 'Declined' ? 'badge-gray' : status === 'Trial offered' ? 'badge-blue' : 'badge-orange';
+  return <div className="container py-8 animate-fade-in max-w-5xl">
+    <div className="dashboard-heading"><div className="flex items-center gap-4"><div className="worker-avatar"><UserRound size={25}/></div><div><div className="eyebrow">WORKER WORKSPACE</div><h1 className="text-3xl font-bold mt-2">Hello, {name}</h1><p className="text-muted">{profile ? `${profile.preferredLocation} · ${profile.availability}` : 'Build your structured profile to see opportunities matched to you.'}</p></div></div><div className="flex gap-2 flex-wrap"><button className="btn btn-primary" onClick={() => navigate('/worker/profile')}><ClipboardList size={17}/>{profile ? 'Edit my profile' : 'Create my profile'}</button><button className="btn btn-outline" onClick={() => navigate('/worker/passport/w1')}><FileText size={17}/> View demo proof passport</button></div></div>
+    <div className="grid md:grid-cols-3 gap-6 mb-8"><div className="card p-6"><div className="text-muted font-bold text-sm mb-1 flex items-center gap-2"><MapPin size={15}/> TRAVEL PREFERENCE</div><div className="text-xl font-bold mt-2">{profile ? `${profile.maxTravelKm || 10} km radius` : 'Set your area'}</div><div className="text-xs text-muted mt-2">Matches include nearby work you can reach.</div></div><div className="card p-6"><div className="text-muted font-bold text-sm mb-1 flex items-center gap-2"><Clock3 size={15}/> AVAILABILITY</div><div className="text-xl font-bold mt-2">{profile?.availability || 'Not set'}</div><div className="text-xs text-muted mt-2">Update when your schedule changes.</div></div><div className="card p-6"><div className="text-muted font-bold text-sm mb-1 flex items-center gap-2"><BriefcaseBusiness size={15}/> APPLICATIONS</div><div className="text-xl font-bold mt-2">{applications.length} submitted</div><div className="text-xs text-muted mt-2">Track each opportunity below.</div></div></div>
+    <div className="flex justify-between items-center mb-4"><h2 className="font-bold text-xl">My applications</h2>{profile && <button className="btn btn-outline" onClick={() => navigate('/worker/profile')}>Find more work</button>}</div>
+    {!profile ? <div className="card p-8 text-center"><h3 className="text-xl font-bold">Start with your worker profile</h3><p className="text-muted mt-2 mb-4">Choose your skills, preferred roles, location, travel distance and availability to see relevant jobs and track applications.</p><button className="btn btn-primary" onClick={() => navigate('/worker/profile')}>Create job seeker profile <ClipboardList size={17}/></button></div> : applications.length === 0 ? <div className="card p-8 text-center"><CheckCircle2 size={26} className="text-green mx-auto"/><h3 className="font-bold mt-3">No applications yet</h3><p className="text-muted mt-2 mb-4">We’ll show open work that fits your skills, location and availability.</p><button className="btn btn-primary" onClick={() => navigate('/worker/matching', { state: { profileId: profile.id } })}>See matched jobs</button></div> : <div className="flex flex-col gap-3">{applications.map(application => { const job = demo.jobs.find(item => item.id === application.jobId); if (!job) return null; return <article key={application.id} className="card p-5 application-row"><div><h3 className="font-bold">{job.title}</h3><p className="text-sm text-muted">{job.skill} · {job.location} · {job.duration || 'Flexible duration'} · {job.budget || 'Pay discussed'}</p><small className="text-muted">Applied {new Date(application.submittedAt).toLocaleDateString()}</small></div><span className={`badge ${statusClass(application.status)}`}>{application.status}</span></article>; })}</div>}
+  </div>;
 };
-
 export default WorkerDashboard;

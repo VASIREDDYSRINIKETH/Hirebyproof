@@ -1,89 +1,20 @@
-import React from 'react';
+import React, { useState } from 'react';
 import { useNavigate } from 'react-router-dom';
-import { employer, jobs } from '../data/mockData';
-import { Plus, Briefcase, CheckCircle2, Search } from 'lucide-react';
+import { employer } from '../data/mockData';
+import { readDemo, resetDemo, updateApplicationStatus } from '../data/demoStore';
+import { Plus, Briefcase, CheckCircle2, Search, RotateCcw, BadgeCheck, Users } from 'lucide-react';
 
 const EmployerDashboard = () => {
   const navigate = useNavigate();
-
-  return (
-    <div className="container py-8 animate-fade-in max-w-5xl">
-      <div className="flex justify-between items-end mb-8">
-        <div>
-          <h1 className="text-3xl font-bold mb-1">Welcome back, {employer.contactName}</h1>
-          <p className="text-muted">{employer.name} • {employer.location}</p>
-        </div>
-        <button 
-          className="btn btn-primary btn-lg"
-          onClick={() => navigate('/employer/job-creation')}
-        >
-          <Plus size={20} /> New Requirement
-        </button>
-      </div>
-
-      <div className="grid md:grid-cols-3 gap-6 mb-8">
-        <div className="card p-6 border-t-4 border-t-blue-500">
-          <div className="text-muted font-bold text-sm uppercase tracking-wide mb-1">Active Requirements</div>
-          <div className="text-3xl font-bold text-primary">{employer.stats.activeJobs}</div>
-        </div>
-        <div className="card p-6 border-t-4 border-t-green-500">
-          <div className="text-muted font-bold text-sm uppercase tracking-wide mb-1">Trial Tasks Completed</div>
-          <div className="text-3xl font-bold text-primary">{employer.stats.tasksCompleted}</div>
-        </div>
-        <div className="card p-6 border-t-4 border-t-purple-500">
-          <div className="text-muted font-bold text-sm uppercase tracking-wide mb-1">Verified Workers Hired</div>
-          <div className="text-3xl font-bold text-primary">{employer.stats.workersHired}</div>
-        </div>
-      </div>
-
-      <div className="grid md:grid-cols-3 gap-8">
-        <div className="md:col-span-2">
-          <h3 className="font-bold text-xl mb-4 flex items-center gap-2"><Briefcase size={20} /> Active Requirements</h3>
-          
-          <div className="flex flex-col gap-4">
-            {jobs.map(job => (
-              <div key={job.id} className="card p-5">
-                <div className="flex justify-between items-start mb-4">
-                  <div>
-                    <h4 className="font-bold text-lg">{job.title}</h4>
-                    <div className="text-sm text-muted">{job.skill} • {job.location}</div>
-                  </div>
-                  <span className="badge badge-green">Open</span>
-                </div>
-                
-                <div className="flex justify-end gap-3 mt-4 pt-4 border-t">
-                  <button className="btn btn-outline btn-sm">Edit</button>
-                  <button 
-                    className="btn btn-primary btn-sm"
-                    onClick={() => navigate('/employer/job-creation')}
-                  >
-                    <Search size={16} /> Find Matches
-                  </button>
-                </div>
-              </div>
-            ))}
-          </div>
-        </div>
-        
-        <div>
-          <h3 className="font-bold text-xl mb-4 flex items-center gap-2"><CheckCircle2 size={20} /> Recent Activity</h3>
-          <div className="card p-0 overflow-hidden">
-            <div className="p-4 border-b text-sm">
-              <span className="font-bold">Ravi Kumar</span> completed trial task <span className="font-medium text-secondary">Panel Mounting</span>.
-              <div className="text-xs text-muted mt-1">2 days ago</div>
-            </div>
-            <div className="p-4 border-b text-sm">
-              <span className="font-bold">Amit Singh</span> completed trial task <span className="font-medium text-secondary">Site Wiring</span>.
-              <div className="text-xs text-muted mt-1">1 week ago</div>
-            </div>
-            <button className="w-full p-3 text-sm text-secondary font-medium hover:bg-gray-50 transition-colors">
-              View All History
-            </button>
-          </div>
-        </div>
-      </div>
-    </div>
-  );
+  const [demo, setDemo] = useState(readDemo());
+  const changeStatus = (id, status) => setDemo(updateApplicationStatus(id, status));
+  const reset = () => setDemo(resetDemo());
+  return <div className="container py-8 animate-fade-in max-w-5xl">
+    <div className="flex justify-between items-end mb-8"><div><div className="eyebrow">EMPLOYER WORKSPACE</div><h1 className="text-3xl font-bold mb-1 mt-2">Welcome back, {employer.contactName}</h1><p className="text-muted">{employer.name} · {employer.location}</p></div><button className="btn btn-primary btn-lg" onClick={() => navigate('/employer/job-creation')}><Plus size={20}/> New Requirement</button></div>
+    <div className="grid md:grid-cols-3 gap-6 mb-8"><div className="card p-6"><div className="text-muted font-bold text-sm mb-1">ACTIVE REQUIREMENTS</div><div className="text-3xl font-bold">{demo.jobs.filter(job => job.status === 'Open').length}</div></div><div className="card p-6"><div className="text-muted font-bold text-sm mb-1">TRIAL TASKS COMPLETED</div><div className="text-3xl font-bold">{demo.stats.tasks}</div></div><div className="card p-6"><div className="text-muted font-bold text-sm mb-1">APPLICATIONS TO REVIEW</div><div className="text-3xl font-bold">{demo.applications.filter(item => item.status === 'Submitted').length}</div></div></div>
+    <div className="grid md:grid-cols-3 gap-8"><section className="md:col-span-2"><h2 className="font-bold text-xl mb-4 flex items-center gap-2"><Briefcase size={20}/> Active requirements</h2><div className="flex flex-col gap-4">{demo.jobs.map(job => <article key={job.id} className="card p-6"><div className="flex justify-between items-start"><div><h3 className="font-bold text-lg">{job.title}</h3><div className="text-sm text-muted">{job.skill} · {job.location} · {job.budget || 'Paid trial'}</div><p className="text-xs text-muted mt-2">{job.taskBrief || 'Paid practical trial'}{job.successCriteria ? ` · Success: ${job.successCriteria}` : ''}</p></div><span className="badge badge-green">{job.status}</span></div><div className="flex justify-end mt-4 pt-4 border-t"><button className="btn btn-primary" onClick={() => navigate('/employer/matching', { state: { requirement: job } })}><Search size={16}/> Find proven matches</button></div></article>)}</div></section>
+    <aside><h2 className="font-bold text-xl mb-4 flex items-center gap-2"><BadgeCheck size={20}/> Proof advantage</h2><div className="card p-6"><div className="flex items-center gap-2 font-bold"><Users size={18} className="text-green"/> Explainable matches</div><p className="text-sm text-muted mt-2">Recommendations show skill fit, distance, availability, ratings and practical proof. Synthetic demo workers are labeled on every profile.</p><button className="btn btn-ghost w-full mt-4" onClick={reset}><RotateCcw size={14}/> Reset demo data</button></div></aside></div>
+    <section className="mt-8"><h2 className="font-bold text-xl mb-4 flex items-center gap-2"><CheckCircle2 size={20}/> Applications and hiring pipeline</h2>{demo.applications.length === 0 ? <div className="card p-5 text-sm text-muted">Worker applications will appear here after a job seeker applies to an open opportunity.</div> : <div className="flex flex-col gap-3">{demo.applications.map(application => { const person = demo.profiles.find(profile => profile.id === application.profileId); const job = demo.jobs.find(item => item.id === application.jobId); return <article key={application.id} className="card p-5 application-row"><div><h3 className="font-bold">{person?.fullName || 'Job seeker'}</h3><p className="text-sm text-muted">{job?.title || 'Opportunity'} · {person?.preferredLocation} · {person?.experienceYears} year(s) experience</p><small className="text-muted">Skills: {person?.skills?.join(', ')}</small></div><label className="field status-control"><span>Application status</span><select className="input" value={application.status} onChange={event => changeStatus(application.id, event.target.value)}><option>Submitted</option><option>Shortlisted</option><option>Trial offered</option><option>Declined</option></select></label></article>; })}</div>}</section>
+  </div>;
 };
-
 export default EmployerDashboard;

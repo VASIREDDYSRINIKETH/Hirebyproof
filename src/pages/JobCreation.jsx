@@ -1,196 +1,41 @@
-import React, { useState, useEffect } from 'react';
-import { useNavigate, useLocation } from 'react-router-dom';
-import { Bot, Sparkles, ArrowRight, Briefcase } from 'lucide-react';
-import { mockAIRequirements } from '../data/mockData';
+import React, { useState } from 'react';
+import { useNavigate } from 'react-router-dom';
+import { ArrowRight, Briefcase, UserRound, GraduationCap, Wrench, BadgeCheck } from 'lucide-react';
+import { createJobSeekerProfile } from '../data/demoStore';
+import { readDemo } from '../data/demoStore';
 
-const JobCreation = () => {
+const skillsList = ['Solar Installation', 'Electrical Wiring', 'Switchboard Repair', 'Plumbing', 'General Maintenance'];
+const rolesList = ['Solar Installer', 'Electrician', 'Maintenance Technician', 'Plumber', 'Construction Helper'];
+const initial = { fullName: '', phone: '', email: '', age: '', education: '', fieldOfStudy: '', skills: [], experienceYears: '0', experienceSummary: '', certifications: '', preferredRoles: [], preferredLocation: '', maxTravelKm: '10', salaryExpectation: '', availability: '' };
+
+export default function JobCreation() {
   const navigate = useNavigate();
-  const location = useLocation();
-  const [naturalLanguage, setNaturalLanguage] = useState('');
-  const [isProcessing, setIsProcessing] = useState(false);
-  
-  const [requirement, setRequirement] = useState({
-    skill: '',
-    location: '',
-    availability: '',
-    duration: '',
-    budget: ''
-  });
-
-  // Handle Demo Mode Auto-fill
-  useEffect(() => {
-    const params = new URLSearchParams(location.search);
-    if (params.get('demo') === 'true') {
-      const demoText = "I need someone for rooftop solar installation in Meerut tomorrow.";
-      let charIndex = 0;
-      
-      const typeText = () => {
-        if (charIndex < demoText.length) {
-          setNaturalLanguage(prev => prev + demoText.charAt(charIndex));
-          charIndex++;
-          setTimeout(typeText, 30);
-        } else {
-          setTimeout(() => handleAIParse(demoText), 500);
-        }
-      };
-      
-      setTimeout(typeText, 500);
-    }
-  }, [location]);
-
-  const handleAIParse = (textToParse = naturalLanguage) => {
-    if (!textToParse) return;
-    
-    setIsProcessing(true);
-    
-    // Simulate AI delay
-    setTimeout(() => {
-      // Very basic mock matching logic for demo purposes
-      let parsedResult = null;
-      Object.keys(mockAIRequirements).forEach(key => {
-        if (textToParse.toLowerCase().includes(key.toLowerCase().substring(0, 10))) {
-          parsedResult = mockAIRequirements[key];
-        }
-      });
-      
-      if (!parsedResult && textToParse.toLowerCase().includes('solar')) {
-         parsedResult = mockAIRequirements["I need someone for rooftop solar installation in Meerut tomorrow."];
-      } else if (!parsedResult) {
-         parsedResult = mockAIRequirements["Electrician for house wiring in Meerut"]; // default fallback
-      }
-
-      setRequirement(parsedResult);
-      setIsProcessing(false);
-    }, 1200);
+  const [profile, setProfile] = useState(() => ({ ...initial, ...(readDemo().profiles?.[0] || {}) }));
+  const [error, setError] = useState('');
+  const update = (field, value) => setProfile(current => ({ ...current, [field]: value }));
+  const toggle = (field, value) => setProfile(current => ({ ...current, [field]: current[field].includes(value) ? current[field].filter(item => item !== value) : [...current[field], value] }));
+  const handleSubmit = (event) => {
+    event.preventDefault(); setError('');
+    if (!profile.skills.length) { setError('Choose at least one practical skill so we can find relevant work.'); return; }
+    if (!profile.preferredRoles.length) { setError('Choose at least one preferred job role.'); return; }
+    const savedProfile = createJobSeekerProfile(profile);
+    navigate('/worker/matching', { state: { profileId: savedProfile.id } });
   };
-
-  const handleSearch = (e) => {
-    e.preventDefault();
-    if (!requirement.skill || !requirement.location) return;
-    
-    // Pass requirement to next page via state
-    navigate('/employer/matching', { state: { requirement } });
-  };
-
-  return (
-    <div className="container py-8 animate-fade-in max-w-4xl">
-      <div className="mb-8">
-        <h1 className="text-3xl font-bold mb-2 text-primary">Create Job Requirement</h1>
-        <p className="text-muted">Describe what you need, and our AI will extract the requirements to find the best verified workers.</p>
-      </div>
-
-      <div className="grid md:grid-cols-2 gap-8">
-        {/* Left Column: AI Assistant */}
-        <div className="card p-6 border border-blue-100 bg-blue-50/30">
-          <div className="flex items-center gap-2 mb-4 text-secondary-dark font-bold">
-            <Bot size={24} /> AI Requirement Assistant
-          </div>
-          
-          <div className="mb-4">
-            <label className="label text-muted">Type what you need in plain English:</label>
-            <textarea
-              className="input h-32 resize-none"
-              placeholder="e.g. I need an electrician in Meerut for 2 days to fix house wiring..."
-              value={naturalLanguage}
-              onChange={(e) => setNaturalLanguage(e.target.value)}
-            />
-          </div>
-          
-          <button 
-            className="btn btn-secondary w-full justify-center"
-            onClick={() => handleAIParse()}
-            disabled={!naturalLanguage || isProcessing}
-          >
-            {isProcessing ? (
-              <span className="flex items-center gap-2">Processing...</span>
-            ) : (
-              <span className="flex items-center gap-2"><Sparkles size={16} /> Extract Requirements</span>
-            )}
-          </button>
-
-          <div className="mt-4 pt-4 border-t border-blue-100 text-xs text-muted">
-            <strong>Hint:</strong> Try "I need someone for rooftop solar installation in Meerut tomorrow."
-          </div>
-        </div>
-
-        {/* Right Column: Structured Form */}
-        <div className="card p-6">
-          <h3 className="font-bold mb-4 border-b pb-2 flex items-center gap-2 text-primary">
-            <Briefcase size={20} /> Structured Requirements
-          </h3>
-          
-          <form onSubmit={handleSearch} className="flex flex-col gap-4">
-            <div>
-              <label className="label">Skill Required</label>
-              <input 
-                type="text" 
-                className={`input ${requirement.skill ? 'bg-green-50/30 border-green-200' : ''}`}
-                value={requirement.skill}
-                onChange={(e) => setRequirement({...requirement, skill: e.target.value})}
-                placeholder="e.g. Solar Installation"
-                required
-              />
-            </div>
-            
-            <div className="grid grid-cols-2 gap-4">
-              <div>
-                <label className="label">Location</label>
-                <input 
-                  type="text" 
-                  className={`input ${requirement.location ? 'bg-green-50/30 border-green-200' : ''}`}
-                  value={requirement.location}
-                  onChange={(e) => setRequirement({...requirement, location: e.target.value})}
-                  placeholder="e.g. Meerut"
-                  required
-                />
-              </div>
-              <div>
-                <label className="label">Availability</label>
-                <input 
-                  type="text" 
-                  className={`input ${requirement.availability ? 'bg-green-50/30 border-green-200' : ''}`}
-                  value={requirement.availability}
-                  onChange={(e) => setRequirement({...requirement, availability: e.target.value})}
-                  placeholder="e.g. Tomorrow"
-                />
-              </div>
-            </div>
-
-            <div className="grid grid-cols-2 gap-4">
-              <div>
-                <label className="label">Task Duration</label>
-                <input 
-                  type="text" 
-                  className={`input ${requirement.duration ? 'bg-green-50/30 border-green-200' : ''}`}
-                  value={requirement.duration}
-                  onChange={(e) => setRequirement({...requirement, duration: e.target.value})}
-                  placeholder="e.g. 1 Day"
-                />
-              </div>
-              <div>
-                <label className="label">Trial Task Budget</label>
-                <input 
-                  type="text" 
-                  className={`input ${requirement.budget ? 'bg-green-50/30 border-green-200' : ''}`}
-                  value={requirement.budget}
-                  onChange={(e) => setRequirement({...requirement, budget: e.target.value})}
-                  placeholder="e.g. ₹800"
-                />
-              </div>
-            </div>
-            
-            <button 
-              type="submit" 
-              className="btn btn-primary mt-4 py-3 justify-center text-base"
-              disabled={!requirement.skill || !requirement.location}
-            >
-              Find Matching Workers <ArrowRight size={18} />
-            </button>
-          </form>
-        </div>
-      </div>
-    </div>
-  );
-};
-
-export default JobCreation;
+  return <div className="container py-8 animate-fade-in max-w-4xl">
+    <div className="mb-8"><div className="eyebrow">JOB SEEKER PROFILE</div><h1 className="text-3xl font-bold mb-2 mt-2">Tell us about yourself</h1><p className="text-muted">Fill in your details so we can connect you with suitable local work. Fields marked * are required.</p></div>
+    <form onSubmit={handleSubmit} className="profile-form">
+      <section className="card p-6 form-section"><h2><UserRound size={19}/> Personal information</h2><p className="form-help">How employers can identify and contact you.</p><div className="form-grid">
+        <label className="field"><span>Full name *</span><input className="input" autoComplete="name" value={profile.fullName} onChange={e => update('fullName', e.target.value)} required placeholder="Your full name"/></label>
+        <label className="field"><span>Phone number *</span><input className="input" type="tel" autoComplete="tel" pattern="[0-9+() -]{8,16}" value={profile.phone} onChange={e => update('phone', e.target.value)} required placeholder="e.g. 98765 43210"/><small>Enter a number where employers can reach you.</small></label>
+        <label className="field"><span>Email (optional)</span><input className="input" type="email" autoComplete="email" value={profile.email} onChange={e => update('email', e.target.value)} placeholder="you@example.com"/></label>
+        <label className="field"><span>Age *</span><input className="input" type="number" min="18" max="70" value={profile.age} onChange={e => update('age', e.target.value)} required placeholder="18 or older"/></label>
+      </div></section>
+      <section className="card p-6 form-section"><h2><GraduationCap size={20}/> Education</h2><p className="form-help">Share your highest completed education level.</p><div className="form-grid"><label className="field"><span>Highest qualification *</span><select className="input" value={profile.education} onChange={e => update('education', e.target.value)} required><option value="">Choose qualification</option><option>Below Class 10</option><option>Class 10</option><option>Class 12</option><option>ITI / Trade certificate</option><option>Diploma</option><option>Bachelor's degree</option><option>Other</option></select></label><label className="field"><span>Subject or trade</span><input className="input" value={profile.fieldOfStudy} onChange={e => update('fieldOfStudy', e.target.value)} placeholder="e.g. Electrical trade"/></label></div></section>
+      <section className="card p-6 form-section"><h2><Wrench size={19}/> Skills and experience</h2><p className="form-help">Select every practical skill you can demonstrate.</p><fieldset className="choice-grid"><legend>Technical skills *</legend>{skillsList.map(skill => <label className="choice" key={skill}><input type="checkbox" checked={profile.skills.includes(skill)} onChange={() => toggle('skills', skill)}/><span>{skill}</span></label>)}</fieldset><div className="form-grid form-gap"><label className="field"><span>Years of experience *</span><select className="input" value={profile.experienceYears} onChange={e => update('experienceYears', e.target.value)}><option value="0">New to this work</option><option value="1">About 1 year</option><option value="2">2 years</option><option value="3">3 years</option><option value="4">4 years</option><option value="5">5+ years</option></select></label><label className="field"><span>Work experience (optional)</span><textarea className="input form-textarea" value={profile.experienceSummary} onChange={e => update('experienceSummary', e.target.value)} placeholder="Briefly describe jobs or tasks you have done"/></label><label className="field"><span>Certifications (optional)</span><input className="input" value={profile.certifications} onChange={e => update('certifications', e.target.value)} placeholder="e.g. ITI Electrician, safety training"/></label></div></section>
+      <section className="card p-6 form-section"><h2><Briefcase size={19}/> Work preferences</h2><p className="form-help">Tell us what kind of opportunity works for you.</p><fieldset className="choice-grid"><legend>Preferred job roles *</legend>{rolesList.map(role => <label className="choice" key={role}><input type="checkbox" checked={profile.preferredRoles.includes(role)} onChange={() => toggle('preferredRoles', role)}/><span>{role}</span></label>)}</fieldset><div className="form-grid form-gap"><label className="field"><span>Preferred location *</span><select className="input" value={profile.preferredLocation} onChange={e => update('preferredLocation', e.target.value)} required><option value="">Choose a location</option><option>Meerut</option><option>Ghaziabad</option><option>Delhi</option><option>Flexible / nearby areas</option></select></label><label className="field"><span>How far can you travel?</span><select className="input" value={profile.maxTravelKm} onChange={e => update('maxTravelKm', e.target.value)}><option value="5">Up to 5 km</option><option value="10">Up to 10 km</option><option value="25">Up to 25 km</option><option value="50">Up to 50 km</option><option value="100">Up to 100 km</option></select></label><label className="field"><span>Expected pay per day (Rs) *</span><input className="input" type="number" min="0" step="50" value={profile.salaryExpectation} onChange={e => update('salaryExpectation', e.target.value)} required placeholder="e.g. 800"/></label><label className="field"><span>Availability *</span><select className="input" value={profile.availability} onChange={e => update('availability', e.target.value)} required><option value="">Choose availability</option><option>Available now</option><option>Available tomorrow</option><option>Within one week</option><option>Flexible</option></select></label></div></section>
+      {error && <p className="form-error" role="alert">{error}</p>}
+      <div className="form-submit-note"><BadgeCheck size={17}/> Your profile stays in this demo browser and is used to match you with suitable jobs.</div>
+      <button type="submit" className="btn btn-primary btn-lg form-submit">Save profile & find matching work <ArrowRight size={18}/></button>
+    </form>
+  </div>;
+}

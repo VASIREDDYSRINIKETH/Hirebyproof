@@ -1,26 +1,21 @@
-import React, { useState, useEffect } from 'react';
+import React, { useState } from 'react';
 import { useLocation, useNavigate } from 'react-router-dom';
 import { matchWorkers } from '../matching/engine';
-import { workers } from '../data/mockData';
+import { applyToJob, readDemo } from '../data/demoStore';
 import WorkerCard from '../components/WorkerCard';
 import { ArrowLeft, Users } from 'lucide-react';
 
 const WorkerMatching = () => {
   const location = useLocation();
   const navigate = useNavigate();
-  const [matches, setMatches] = useState([]);
   const requirement = location.state?.requirement;
+  const seekerProfileId = location.state?.profileId;
+  const activeRequirement = seekerProfileId ? { profileId: seekerProfileId } : requirement;
+  const data = readDemo();
+  const [appliedIds, setAppliedIds] = useState(() => new Set((data.applications || []).filter(application => application.profileId === seekerProfileId).map(application => application.jobId)));
+  const matches = activeRequirement ? matchWorkers(activeRequirement, data.workers, data.profiles || [], data.jobs || [], data.syntheticWorkers || [], data.proofRecords || []) : [];
 
-  useEffect(() => {
-    if (!requirement) {
-      navigate('/employer/job-creation');
-      return;
-    }
-    
-    // Run deterministic matching engine
-    const results = matchWorkers(requirement, workers);
-    setMatches(results);
-  }, [requirement, navigate]);
+  if (!activeRequirement) { navigate('/employer/job-creation'); return null; }
 
   const handleAssignTask = (workerId) => {
     navigate('/employer/trial-task', { 
@@ -30,8 +25,9 @@ const WorkerMatching = () => {
       } 
     });
   };
+  const handleApply = jobId => { applyToJob(seekerProfileId, jobId); setAppliedIds(current => new Set([...current, jobId])); };
 
-  if (!requirement) return null;
+  if (!activeRequirement) return null;
 
   return (
     <div className="container py-8 animate-fade-in max-w-4xl">
@@ -45,26 +41,28 @@ const WorkerMatching = () => {
       <div className="flex flex-col md:flex-row justify-between items-start md:items-end mb-8 gap-4">
         <div>
           <h1 className="text-3xl font-bold mb-2">Matching Results</h1>
-          <p className="text-muted">Found {matches.length} workers matching your requirement for <strong>{requirement.skill}</strong> in <strong>{requirement.location}</strong>.</p>
+          <p className="text-muted">Found {matches.length} {seekerProfileId ? 'open jobs matching your skills and preferences' : `workers matching ${requirement.skill} in ${requirement.location}`}.</p>
         </div>
         
         <div className="bg-gray-100 px-4 py-2 rounded-lg text-sm flex items-center gap-2 font-medium">
           <Users size={16} className="text-secondary" />
-          Deterministic Match Engine
+          {seekerProfileId ? 'Skill and preference matching' : 'Verified, nearby, available'}
         </div>
       </div>
 
       <div className="flex flex-col gap-4">
         {matches.length === 0 ? (
           <div className="card p-8 text-center bg-gray-50 text-muted">
-            No workers found matching these criteria. Try adjusting the location or skill.
+            {seekerProfileId ? 'No current openings match your profile yet. Update your skills or location preferences and check again.' : 'No workers found matching these criteria. Try adjusting the location or skill.'}
           </div>
         ) : (
           matches.map((match, idx) => (
             <WorkerCard 
               key={idx} 
               match={match} 
-              onAssign={handleAssignTask}
+              onAssign={seekerProfileId ? undefined : handleAssignTask}
+              onApply={seekerProfileId ? handleApply : undefined}
+              applied={appliedIds.has(match.requirement?.id)}
             />
           ))
         )}

@@ -1,6 +1,7 @@
 import React, { useState } from 'react';
 import { useLocation, useNavigate } from 'react-router-dom';
 import { workers } from '../data/mockData';
+import { readDemo, saveDemoFeedback } from '../data/demoStore';
 import { Star, MessageSquare } from 'lucide-react';
 
 export const Feedback = () => {
@@ -8,10 +9,13 @@ export const Feedback = () => {
   const navigate = useNavigate();
   const [rating, setRating] = useState(0);
   const [feedback, setFeedback] = useState('');
+  const [criteriaMet, setCriteriaMet] = useState({});
   
   const workerId = location.state?.workerId;
-  const worker = workers.find(w => w.id === workerId);
+  const demo = readDemo();
+  const worker = [...demo.workers, ...demo.syntheticWorkers].find(w => w.id === workerId) || workers.find(w => w.id === workerId);
   const requirement = location.state?.requirement;
+  const trial = demo.trials.find(item => item.id === location.state?.trialId);
 
   if (!worker) {
     navigate('/employer');
@@ -20,20 +24,21 @@ export const Feedback = () => {
 
   const handleSubmit = (e) => {
     e.preventDefault();
-    // In a real app, this would update the backend.
-    // For MVP demo, we just navigate back to dashboard.
+    const criteriaOutcomes = (trial?.successCriteria || []).map((criterion, index) => ({ criterion, met: Boolean(criteriaMet[index]) }));
+    saveDemoFeedback({ workerId, requirement, rating, feedback, trialId: trial?.id, criteriaOutcomes });
     navigate('/worker/passport/' + workerId, { state: { 
-      message: 'Feedback submitted successfully! The Skill Passport has been updated.' 
+      message: `Feedback saved. ${worker.name}'s Skill Passport now includes this verified task.`
     }});
   };
 
   return (
     <div className="container py-8 animate-fade-in max-w-2xl">
       <h1 className="text-3xl font-bold mb-2">Task Completion & Feedback</h1>
-      <p className="text-muted mb-8">The trial task by <strong>{worker.name}</strong> is marked as complete. Please provide your rating and feedback to update their Skill Passport.</p>
+      <p className="text-muted mb-8">Record what you observed during the paid trial. Employer feedback stays separate from independent skill verification.</p>
       
       <div className="card p-6">
         <form onSubmit={handleSubmit} className="flex flex-col gap-6">
+          {trial && <div className="p-4 bg-gray-50 rounded-lg"><div className="eyebrow">TRIAL RECORD · {trial.agreedPay} · {trial.duration}</div><h3 className="font-bold mt-2">{trial.taskTitle}</h3><p className="text-sm text-muted mt-1">{trial.taskBrief}</p>{trial.successCriteria.length > 0 && <fieldset className="mt-4 flex flex-col gap-2"><legend className="label">Observed outcomes</legend>{trial.successCriteria.map((criterion, index) => <label key={index} className="choice"><input type="checkbox" checked={Boolean(criteriaMet[index])} onChange={event => setCriteriaMet(current => ({ ...current, [index]: event.target.checked }))}/><span>{criterion} — mark if met</span></label>)}</fieldset>}</div>}
           
           <div>
             <label className="label mb-3">Rate their performance</label>
@@ -66,7 +71,7 @@ export const Feedback = () => {
           </div>
           
           <div className="p-4 bg-blue-50 text-blue-800 text-sm rounded-lg border border-blue-100">
-            <strong>Note:</strong> Your feedback directly affects {worker.name}'s verified rating and future employability on KaushalSetu.
+            <strong>Note:</strong> Your feedback updates {worker.name}'s proof-backed rating and portable work history on Proofly.
           </div>
           
           <button 
